@@ -1,3 +1,4 @@
+from groq import BaseModel
 from api import GroqResponse
 from schemas import AGENT_PROMPT, clienteModel, planModel, schema_json
 from dotenv import load_dotenv
@@ -46,8 +47,11 @@ Input_ejerciciso = {
     "alimentos_recomendados": Nutricion["alimentos_recomendados"],
     "alimentos_a_evitar": Nutricion["alimentos_a_evitar"],
     "plan": Nutricion["plan"],
-    "limitaciones_entrenamiento": medicalcondicion["limitaciones_entrenamiento"]
-    
+    "limitaciones_entrenamiento": medicalcondicion["limitaciones_entrenamiento"],
+    "Altura": cliente.altura,
+    "Peso": cliente.peso,
+    "edad": cliente.edad,
+    "genero": cliente.genero
 }
 config = {
     "model": "openai/gpt-oss-120b",
@@ -56,15 +60,19 @@ config = {
     "reasoning_effort": "medium"
 }
 
-class EjercicioInputModel(clienteModel):
-    nivel_condicion: str
-    observaciones: str
-    riesgos_detectados: list[str]
-    calorias_objetivo: int
-    alimentos_recomendados: list[str]
-    alimentos_a_evitar: list[str]
-    plan: dict
-    limitaciones_entrenamiento: str
+class EjercicioInputModel(BaseModel):
+    nivel_condicion: str | None
+    observaciones: str | None
+    riesgos_detectados: list[str] | None
+    calorias_objetivo: int | None
+    alimentos_recomendados: list[str] | None
+    alimentos_a_evitar: list[str] | None
+    plan: dict | None
+    limitaciones_entrenamiento: str | None
+    Altura: int | None
+    Peso: int | None
+    edad: int | None
+    genero: str | None
 
 OutputSchema = planModel
 test_cliente = cliente
@@ -75,5 +83,3 @@ print(test)
 for chunk in test:
     if chunk.choices[0].delta.content:
         print(chunk.choices[0].delta.content, end="")
-
-
