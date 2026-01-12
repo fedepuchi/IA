@@ -5,7 +5,7 @@ plan_builder_agent:
   provider: "groq"
   model: "openai/gpt-oss-120b"
   max_tokens: 3500
-  reasoning_effort: "medium"
+  reasoning_effort: "none"
   verbosity: "low"
   
 reflection_provider: "groq"
