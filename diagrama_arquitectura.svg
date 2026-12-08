@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="ida" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/>
+    </marker>
+    <marker id="vuelta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#15803d"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="560" fill="#ffffff"/>
+
+  <text x="600" y="44" text-anchor="middle" font-size="26" font-weight="bold" fill="#111827">Generador de Planes de Entrenamiento IA — Arquitectura</text>
+  <text x="600" y="72" text-anchor="middle" font-size="16" fill="#4b5563">Usuario → Aplicación → IA → Respuesta → Aplicación → Usuario</text>
+
+  <!-- Caja de la aplicación propia -->
+  <rect x="215" y="100" width="500" height="330" rx="16" fill="#eff6ff" stroke="#93c5fd" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="465" y="126" text-anchor="middle" font-size="15" font-weight="bold" fill="#1e40af">APLICACIÓN PROPIA (se ejecuta en tu computadora)</text>
+
+  <!-- Cajas -->
+  <rect x="30" y="190" width="170" height="130" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="115" y="238" text-anchor="middle" font-size="20" font-weight="bold" fill="#92400e">Usuario</text>
+  <text x="115" y="264" text-anchor="middle" font-size="14" fill="#92400e">Escribe su perfil</text>
+  <text x="115" y="284" text-anchor="middle" font-size="14" fill="#92400e">y lee el plan</text>
+
+  <rect x="235" y="160" width="200" height="190" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="335" y="192" text-anchor="middle" font-size="18" font-weight="bold" fill="#1e3a8a">Interfaz Streamlit</text>
+  <text x="335" y="214" text-anchor="middle" font-size="13" fill="#1e3a8a">app.py</text>
+  <text x="335" y="248" text-anchor="middle" font-size="13" fill="#1e3a8a">• Formulario de entrada</text>
+  <text x="335" y="270" text-anchor="middle" font-size="13" fill="#1e3a8a">• Avisos y errores</text>
+  <text x="335" y="292" text-anchor="middle" font-size="13" fill="#1e3a8a">• Muestra el plan</text>
+  <text x="335" y="314" text-anchor="middle" font-size="13" fill="#1e3a8a">• Ver prompt y respuesta</text>
+
+  <rect x="495" y="160" width="200" height="190" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="595" y="192" text-anchor="middle" font-size="18" font-weight="bold" fill="#1e3a8a">Código Python</text>
+  <text x="595" y="214" text-anchor="middle" font-size="13" fill="#1e3a8a">api.py + schemas.py</text>
+  <text x="595" y="248" text-anchor="middle" font-size="13" fill="#1e3a8a">• Valida la entrada</text>
+  <text x="595" y="270" text-anchor="middle" font-size="13" fill="#1e3a8a">• Arma el prompt</text>
+  <text x="595" y="292" text-anchor="middle" font-size="13" fill="#1e3a8a">• Llama a la API</text>
+  <text x="595" y="314" text-anchor="middle" font-size="13" fill="#1e3a8a">• Valida el JSON recibido</text>
+
+  <rect x="800" y="160" width="230" height="190" rx="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+  <text x="915" y="192" text-anchor="middle" font-size="18" font-weight="bold" fill="#4c1d95">API de Groq</text>
+  <text x="915" y="214" text-anchor="middle" font-size="13" fill="#4c1d95">Servicio en la nube</text>
+  <text x="915" y="248" text-anchor="middle" font-size="13" fill="#4c1d95">Modelo de lenguaje</text>
+  <text x="915" y="270" text-anchor="middle" font-size="13" fill="#4c1d95">openai/gpt-oss-120b</text>
+  <text x="915" y="300" text-anchor="middle" font-size="13" fill="#4c1d95">Genera el plan en JSON</text>
+
+  <!-- Flechas de ida (arriba) -->
+  <line x1="200" y1="225" x2="233" y2="225" stroke="#1d4ed8" stroke-width="3" marker-end="url(#ida)"/>
+  <line x1="435" y1="225" x2="493" y2="225" stroke="#1d4ed8" stroke-width="3" marker-end="url(#ida)"/>
+  <line x1="695" y1="225" x2="798" y2="225" stroke="#1d4ed8" stroke-width="3" marker-end="url(#ida)"/>
+  <text x="747" y="205" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d4ed8">① Solicitud</text>
+
+  <!-- Flechas de regreso (abajo) -->
+  <line x1="798" y1="290" x2="697" y2="290" stroke="#15803d" stroke-width="3" marker-end="url(#vuelta)"/>
+  <line x1="493" y1="290" x2="437" y2="290" stroke="#15803d" stroke-width="3" marker-end="url(#vuelta)"/>
+  <line x1="233" y1="290" x2="202" y2="290" stroke="#15803d" stroke-width="3" marker-end="url(#vuelta)"/>
+  <text x="747" y="280" text-anchor="middle" font-size="12" font-weight="bold" fill="#15803d">② JSON</text>
+
+  <!-- Leyenda de pasos -->
+  <text x="40" y="470" font-size="15" font-weight="bold" fill="#111827">Pasos</text>
+  <text x="40" y="494" font-size="14" fill="#1d4ed8">→ IDA:  Usuario escribe su perfil → la interfaz lo recibe → Python valida y arma el prompt → se envía a la API de Groq.</text>
+  <text x="40" y="518" font-size="14" fill="#15803d">← REGRESO:  El modelo responde con un JSON → Python lo valida (reintenta si es inválido) → la interfaz muestra el plan al usuario.</text>
+
+  <!-- Clave -->
+  <rect x="800" y="380" width="230" height="52" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+  <text x="915" y="403" text-anchor="middle" font-size="13" font-weight="bold" fill="#991b1b">🔒 Clave API en archivo .env</text>
+  <text x="915" y="421" text-anchor="middle" font-size="12" fill="#991b1b">solo en el servidor, nunca en el navegador</text>
+  <line x1="800" y1="400" x2="697" y2="340" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 4"/>
+</svg>
