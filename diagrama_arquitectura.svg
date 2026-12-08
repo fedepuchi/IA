@@ -39,10 +39,10 @@
   <text x="595" y="314" text-anchor="middle" font-size="13" fill="#1e3a8a">• Valida el JSON recibido</text>
 
   <rect x="800" y="160" width="230" height="190" rx="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
-  <text x="915" y="192" text-anchor="middle" font-size="18" font-weight="bold" fill="#4c1d95">API de Groq</text>
-  <text x="915" y="214" text-anchor="middle" font-size="13" fill="#4c1d95">Servicio en la nube</text>
+  <text x="915" y="192" text-anchor="middle" font-size="18" font-weight="bold" fill="#4c1d95">API de Gemini</text>
+  <text x="915" y="214" text-anchor="middle" font-size="13" fill="#4c1d95">Google AI Studio (nube)</text>
   <text x="915" y="248" text-anchor="middle" font-size="13" fill="#4c1d95">Modelo de lenguaje</text>
-  <text x="915" y="270" text-anchor="middle" font-size="13" fill="#4c1d95">openai/gpt-oss-120b</text>
+  <text x="915" y="270" text-anchor="middle" font-size="13" fill="#4c1d95">gemini-3.6-flash</text>
   <text x="915" y="300" text-anchor="middle" font-size="13" fill="#4c1d95">Genera el plan en JSON</text>
 
   <!-- Flechas de ida (arriba) -->
@@ -59,7 +59,7 @@
 
   <!-- Leyenda de pasos -->
   <text x="40" y="470" font-size="15" font-weight="bold" fill="#111827">Pasos</text>
-  <text x="40" y="494" font-size="14" fill="#1d4ed8">→ IDA:  Usuario escribe su perfil → la interfaz lo recibe → Python valida y arma el prompt → se envía a la API de Groq.</text>
+  <text x="40" y="494" font-size="14" fill="#1d4ed8">→ IDA:  Usuario escribe su perfil → la interfaz lo recibe → Python valida y arma el prompt → se envía a la API de Gemini.</text>
   <text x="40" y="518" font-size="14" fill="#15803d">← REGRESO:  El modelo responde con un JSON → Python lo valida (reintenta si es inválido) → la interfaz muestra el plan al usuario.</text>
 
   <!-- Clave -->

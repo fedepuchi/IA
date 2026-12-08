@@ -11,7 +11,7 @@
 ## Objetivo
 
 Aplicación web local que recibe el perfil de una persona (altura, peso, edad, experiencia, días disponibles,
-minutos por sesión, objetivo y lesiones) y, mediante una **llamada programática a la API de Groq**, obtiene un plan
+minutos por sesión, objetivo y lesiones) y, mediante una **llamada programática a la API de Gemini (Google)**, obtiene un plan
 semanal de entrenamiento en formato JSON. La aplicación valida esa respuesta y la muestra en pantalla.
 
 **Por qué IA y no solo programación convencional:** un programa tradicional podría calcular el IMC o filtrar
@@ -24,14 +24,14 @@ objetivo en lenguaje libre, nivel, tiempo y lesiones requiere interpretar texto 
 |---|---|
 | Python 3.11+ | Lenguaje principal |
 | Streamlit | Interfaz web local |
-| SDK `groq` | Comunicación con la API de IA |
-| Modelo `openai/gpt-oss-120b` (servido por Groq) | Genera el plan |
+| SDK `google-genai` | Comunicación con la API de IA |
+| Modelo `gemini-3.6-flash` (configurable con `GEMINI_MODEL`) | Genera el plan |
 | Pydantic | Valida la entrada del usuario y la salida de la IA |
 | python-dotenv | Lee la clave API desde `.env` |
 | pytest | Pruebas automáticas (sin gastar la API) |
 
-> **Proveedor:** la guía usa OpenAI como ejemplo; este trabajo usa **Groq**, una alternativa con integración
-> programática real. Autorización del docente: [CONFIRMA O ESCRIBE LA FECHA/MEDIO EN QUE LA RECIBISTE].
+> **Proveedor:** la guía usa OpenAI como ejemplo; este trabajo usa **Gemini (Google AI Studio)**, una alternativa con
+> integración programática real. Autorización del docente: [CONFIRMA O ESCRIBE LA FECHA/MEDIO EN QUE LA RECIBISTE].
 
 ## Instrucciones para ejecutar
 
@@ -39,10 +39,10 @@ objetivo en lenguaje libre, nivel, tiempo y lesiones requiere interpretar texto 
    - macOS/Linux: `python3 -m venv .venv && source .venv/bin/activate`
    - Windows: `python -m venv .venv` y luego `.venv\Scripts\activate`
 2. Instalar dependencias: `pip install -r requirements.txt`
-3. Crear el archivo `.env` (copiando `.env.example`) y colocar tu clave personal de Groq
-   (se crea en <https://console.groq.com/keys>):
+3. Crear el archivo `.env` (copiando `.env.example`) y colocar tu clave personal de Gemini
+   (se crea en <https://aistudio.google.com/apikey>):
    ```
-   GROQ_API_KEY=tu_clave_aqui
+   GEMINI_API_KEY=tu_clave_aqui
    ```
 4. Ejecutar: `streamlit run app.py`
 5. (Opcional) Pruebas automáticas: `pip install pytest` y luego `python -m pytest`
@@ -53,7 +53,7 @@ objetivo en lenguaje libre, nivel, tiempo y lesiones requiere interpretar texto 
 
 ```
 Usuario → Formulario Streamlit (app.py) → Validación Pydantic (schemas.py)
-        → Cliente Groq (api.py) → API de Groq / modelo → JSON
+        → Cliente Gemini (api.py) → API de Gemini / modelo → JSON
         → Validación del JSON (api.py) → Pantalla (app.py) → Usuario
 ```
 
@@ -63,7 +63,7 @@ Usuario → Formulario Streamlit (app.py) → Validación Pydantic (schemas.py)
 | 2. Se valida la entrada (objetivo vacío, rangos) | `schemas.PerfilUsuario` y `app.py` |
 | 3. Se arma el mensaje con los datos del usuario | `api.construir_prompt_usuario` |
 | 4. **Llamada a la IA** | `api.GeneradorPlanes._llamar` → `client.chat.completions.create(...)` |
-| 5. El modelo responde con un JSON | Servidor de Groq |
+| 5. El modelo responde con un JSON | Servidores de Google (Gemini) |
 | 6. Se extrae y valida el JSON; si es inválido se le pide corregirlo (máx. 3 intentos) | `api.GeneradorPlanes.generar_plan` |
 | 7. Se muestra el plan | `app.py` (`mostrar_resultado`) |
 
@@ -94,7 +94,7 @@ requirements.txt  .env.example  .gitignore
 ## Pruebas
 
 Las tres pruebas manuales con capturas están en [`evidencias/PRUEBAS.md`](evidencias/PRUEBAS.md).
-Además hay 18 pruebas automáticas en `tests/` que verifican el flujo completo con un cliente de IA simulado.
+Además hay 23 pruebas automáticas en `tests/` que verifican el flujo completo con un cliente de IA simulado.
 
 ## Limitaciones conocidas
 
@@ -103,10 +103,10 @@ Además hay 18 pruebas automáticas en `tests/` que verifican el flujo completo 
 - **No es consejo médico.** No sustituye a un entrenador ni a un profesional de salud, y no verifica lesiones.
 - Los textos libres (objetivo, limitaciones) se envían al modelo; se le indica que los trate como datos, pero
   ninguna instrucción en el prompt garantiza al 100 % la resistencia a la inyección de prompts.
-- Requiere Internet y una cuenta de Groq con acceso al modelo; está sujeta a los límites de uso del proveedor.
+- Requiere Internet y una cuenta de Google AI Studio con acceso al modelo; está sujeta a los límites de uso del proveedor.
 - Las pruebas automáticas no llaman a la API real, así que no detectan cambios en el comportamiento del modelo.
 
 ## Seguridad de credenciales
 
-La clave API se lee solo desde `.env` (ignorado por Git) o variables de entorno. No está en el código, en las
+La clave API se lee solo desde `.env` (ignorado por Git) o variables de entorno (lo escrito en `.env` tiene prioridad). No está en el código, en las
 capturas ni en el repositorio. Si se llegara a exponer, hay que revocarla en la consola del proveedor y crear otra.

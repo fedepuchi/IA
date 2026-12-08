@@ -1,13 +1,13 @@
-"""Pruebas automáticas SIN conexión real: se usa un cliente falso en lugar de Groq."""
+"""Pruebas automáticas SIN conexión real: se usa un cliente falso en lugar de Gemini."""
 
 import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-import httpx
+import httpx2
 import pytest
-from groq import APIConnectionError, AuthenticationError, NotFoundError, RateLimitError
+from google.genai import errors, types
 from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -42,21 +42,26 @@ def perfil(**cambios) -> PerfilUsuario:
 
 
 class ClienteFalso:
-    """Imita client.chat.completions.create(...) devolviendo respuestas o lanzando errores en orden."""
+    """Imita client.models.generate_content(...) devolviendo respuestas o lanzando errores en orden."""
 
-    def __init__(self, *respuestas, finish_reason="stop"):
+    def __init__(self, *respuestas, motivo=types.FinishReason.STOP):
         self.respuestas = list(respuestas)
         self.llamadas = []
-        self.finish_reason = finish_reason
-        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
+        self.motivo = motivo
+        self.models = SimpleNamespace(generate_content=self._generate_content)
 
-    def _create(self, **kwargs):
+    def _generate_content(self, **kwargs):
         self.llamadas.append(kwargs)
         r = self.respuestas.pop(0)
         if isinstance(r, Exception):
             raise r
-        mensaje = SimpleNamespace(content=r)
-        return SimpleNamespace(choices=[SimpleNamespace(message=mensaje, finish_reason=self.finish_reason)])
+        if r is None:  # sin candidatos (p. ej. solicitud bloqueada)
+            return SimpleNamespace(
+                candidates=[], text=None, prompt_feedback=SimpleNamespace(block_reason="SAFETY")
+            )
+        return SimpleNamespace(
+            candidates=[SimpleNamespace(finish_reason=self.motivo)], text=r, prompt_feedback=None
+        )
 
 
 def generador(*respuestas, **kw) -> tuple[GeneradorPlanes, ClienteFalso]:
@@ -64,9 +69,8 @@ def generador(*respuestas, **kw) -> tuple[GeneradorPlanes, ClienteFalso]:
     return GeneradorPlanes("clave-falsa", cliente=cliente), cliente
 
 
-def error_http(clase, codigo):
-    req = httpx.Request("POST", "https://api.groq.com/x")
-    return clase("mensaje del proveedor", response=httpx.Response(codigo, request=req), body=None)
+def error_api(clase, codigo, estado, mensaje):
+    return clase(codigo, {"error": {"code": codigo, "message": mensaje, "status": estado}})
 
 
 # ---------- Perfil de entrada ----------
@@ -95,8 +99,9 @@ def test_respuesta_valida_en_el_primer_intento():
     assert resultado.intentos == 1
     assert resultado.plan.sesiones[0].ejercicios[0].nombre == "Sentadilla"
     llamada = cliente.llamadas[0]
-    assert llamada["messages"][0]["role"] == "system"
-    assert "Ganar condición física" in llamada["messages"][1]["content"]  # el dato del usuario viaja a la IA
+    assert "Ganar condición física" in llamada["contents"][0]["parts"][0]["text"]  # el dato del usuario viaja a la IA
+    assert llamada["config"].system_instruction  # las instrucciones van como system prompt
+    assert llamada["config"].response_mime_type == "application/json"
 
 
 def test_json_con_texto_alrededor_se_extrae():
@@ -108,8 +113,10 @@ def test_se_corrige_tras_una_respuesta_invalida():
     gen, cliente = generador("esto no es json", json.dumps(PLAN_VALIDO))
     resultado = gen.generar_plan(perfil())
     assert resultado.intentos == 2
-    # El segundo intento incluye el mensaje de corrección
-    assert "no cumple el formato" in cliente.llamadas[1]["messages"][-1]["content"]
+    # El segundo intento incluye la respuesta fallida y el mensaje de corrección
+    contenidos = cliente.llamadas[1]["contents"]
+    assert contenidos[1]["role"] == "model"
+    assert "no cumple el formato" in contenidos[-1]["parts"][0]["text"]
 
 
 def test_json_que_no_cumple_el_esquema_se_reintenta():
@@ -126,18 +133,33 @@ def test_respuesta_vacia_agota_los_intentos():
 
 
 def test_respuesta_cortada_por_longitud():
-    gen, _ = generador('{"resumen_general": "cort', finish_reason="length")
+    gen, _ = generador('{"resumen_general": "cort', motivo=types.FinishReason.MAX_TOKENS)
     with pytest.raises(ErrorIA, match="se cortó"):
+        gen.generar_plan(perfil())
+
+
+def test_respuesta_bloqueada_por_filtros_de_seguridad():
+    gen, _ = generador("", motivo=types.FinishReason.SAFETY)
+    with pytest.raises(ErrorIA, match="SAFETY"):
+        gen.generar_plan(perfil())
+
+
+def test_solicitud_bloqueada_sin_candidatos():
+    gen, _ = generador(None)
+    with pytest.raises(ErrorIA, match="bloqueada"):
         gen.generar_plan(perfil())
 
 
 @pytest.mark.parametrize(
     "excepcion, texto",
     [
-        (error_http(AuthenticationError, 401), "autenticación"),
-        (error_http(RateLimitError, 429), "límite"),
-        (error_http(NotFoundError, 404), "no existe"),
-        (APIConnectionError(request=httpx.Request("POST", "https://api.groq.com/x")), "conexión"),
+        (error_api(errors.ClientError, 400, "INVALID_ARGUMENT", "API key not valid. Please pass a valid API key."), "autenticación"),
+        (error_api(errors.ClientError, 403, "PERMISSION_DENIED", "denegado"), "autenticación"),
+        (error_api(errors.ClientError, 429, "RESOURCE_EXHAUSTED", "cuota"), "límite"),
+        (error_api(errors.ClientError, 404, "NOT_FOUND", "models/x no existe"), "no existe"),
+        (error_api(errors.ClientError, 400, "INVALID_ARGUMENT", "parámetro raro"), "rechazó"),
+        (error_api(errors.ServerError, 503, "UNAVAILABLE", "saturado"), "saturado"),
+        (httpx2.ConnectError("sin red"), "conectar"),
     ],
 )
 def test_errores_del_proveedor_se_traducen(excepcion, texto):

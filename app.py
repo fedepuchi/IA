@@ -1,6 +1,6 @@
 """Generador de Planes de Entrenamiento con IA (interfaz Streamlit).
 
-Flujo:  Usuario -> este formulario -> api.py -> API de Groq -> JSON -> validación -> pantalla
+Flujo:  Usuario -> este formulario -> api.py -> API de Gemini -> JSON -> validación -> pantalla
 Ejecutar con:  streamlit run app.py
 """
 
@@ -21,7 +21,7 @@ with st.expander("¿Cómo funciona?"):
     st.markdown(
         "1. Escribes tus datos en el formulario.\n"
         "2. **Python** valida los datos y calcula tu IMC.\n"
-        "3. La aplicación envía tu perfil y unas instrucciones a la **API de Groq**.\n"
+        "3. La aplicación envía tu perfil y unas instrucciones a la **API de Gemini**.\n"
         "4. El modelo devuelve el plan en formato JSON.\n"
         "5. La aplicación valida ese JSON y lo muestra en pantalla.\n\n"
         "Tu clave API vive solo en el servidor (archivo `.env`), nunca en el navegador."
@@ -140,7 +140,7 @@ if enviar:
     else:
         api_key = obtener_api_key()
         if not api_key:
-            st.error("No se encontró GROQ_API_KEY en el archivo .env. Consulta el README para crearlo.")
+            st.error("No se encontró GEMINI_API_KEY en el archivo .env. Consulta el README para crearlo.")
         else:
             try:
                 with st.spinner("La IA está diseñando tu plan..."):

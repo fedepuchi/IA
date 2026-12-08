@@ -1,7 +1,7 @@
-"""Integración con la API de IA (Groq).
+"""Integración con la API de IA (Google Gemini).
 
 Este es el único archivo que se comunica con el servicio de IA:
-    perfil del usuario -> mensajes -> Groq -> texto JSON -> validación -> PlanEntrenamiento
+    perfil del usuario -> contenido -> Gemini -> texto JSON -> validación -> PlanEntrenamiento
 """
 
 import json
@@ -9,23 +9,18 @@ import os
 from dataclasses import dataclass
 from typing import Optional
 
+import httpx2  # dependencia de google-genai: sus errores de red/timeout
 from dotenv import load_dotenv
-from groq import (
-    APIConnectionError,
-    APIStatusError,
-    AuthenticationError,
-    Groq,
-    NotFoundError,
-    PermissionDeniedError,
-    RateLimitError,
-)
+from google import genai
+from google.genai import errors, types
 
 from schemas import PROMPT_SISTEMA, PerfilUsuario, PlanEntrenamiento
 
-MODELO = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+MODELO_PREDETERMINADO = "gemini-3.6-flash"
 MAX_INTENTOS = 3
-# En los modelos gpt-oss los tokens de razonamiento cuentan dentro de este límite.
-MAX_TOKENS = 6000
+# En los modelos Gemini los tokens de razonamiento cuentan dentro de este límite.
+MAX_TOKENS = 16000
+TIMEOUT_MS = 90_000
 
 
 class ErrorIA(Exception):
@@ -45,9 +40,12 @@ class ResultadoIA:
 
 
 def obtener_api_key() -> Optional[str]:
-    """Lee la clave desde .env o el entorno. Nunca está escrita en el código."""
-    load_dotenv()
-    return os.getenv("GROQ_API_KEY") or os.getenv("API_KEY")
+    """Lee la clave desde .env o el entorno. Nunca está escrita en el código.
+
+    override=True: si editas .env mientras la app corre, el cambio se aplica sin reiniciar.
+    """
+    load_dotenv(override=True)
+    return os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
 
 
 def construir_prompt_usuario(perfil: PerfilUsuario) -> str:
@@ -73,29 +71,43 @@ def extraer_json(texto: str) -> dict:
     return json.loads(texto[inicio : fin + 1])
 
 
+def _mensaje(rol: str, texto: str) -> dict:
+    return {"role": rol, "parts": [{"text": texto}]}
+
+
 class GeneradorPlanes:
-    def __init__(self, api_key: str, cliente=None, modelo: str = MODELO):
+    def __init__(self, api_key: str, cliente=None, modelo: Optional[str] = None):
         # `cliente` permite inyectar uno falso en las pruebas automáticas.
-        self.cliente = cliente or Groq(api_key=api_key, timeout=90)
-        self.modelo = modelo
+        self.cliente = cliente or genai.Client(
+            api_key=api_key, http_options=types.HttpOptions(timeout=TIMEOUT_MS)
+        )
+        self.modelo = modelo or os.getenv("GEMINI_MODEL") or MODELO_PREDETERMINADO
 
     def generar_plan(self, perfil: PerfilUsuario) -> ResultadoIA:
         prompt_usuario = construir_prompt_usuario(perfil)
-        mensajes = [
-            {"role": "system", "content": PROMPT_SISTEMA},
-            {"role": "user", "content": prompt_usuario},
-        ]
+        contenidos = [_mensaje("user", prompt_usuario)]
         ultimo_error = ""
 
         for intento in range(1, MAX_INTENTOS + 1):
-            eleccion = self._llamar(mensajes).choices[0]
-            contenido = (eleccion.message.content or "").strip()
+            respuesta = self._llamar(contenidos)
+            candidatos = respuesta.candidates or []
+            if not candidatos:
+                bloqueo = getattr(respuesta.prompt_feedback, "block_reason", None)
+                raise ErrorIA(
+                    "Gemini no devolvió ninguna respuesta"
+                    + (f" (solicitud bloqueada: {bloqueo})." if bloqueo else ".")
+                )
 
-            if eleccion.finish_reason == "length":
+            contenido = (respuesta.text or "").strip()
+            motivo = candidatos[0].finish_reason
+
+            if motivo == types.FinishReason.MAX_TOKENS:
                 raise ErrorIA(
                     "La respuesta de la IA se cortó por ser demasiado larga. "
                     "Prueba con menos días por semana o menos minutos por sesión."
                 )
+            if not contenido and motivo not in (None, types.FinishReason.STOP):
+                raise ErrorIA(f"Gemini detuvo la respuesta antes de terminar (motivo: {motivo.name}).")
 
             try:
                 plan = PlanEntrenamiento.model_validate(extraer_json(contenido))
@@ -103,13 +115,13 @@ class GeneradorPlanes:
             except ValueError as e:  # incluye JSONDecodeError y ValidationError
                 ultimo_error = str(e)[:600]
                 # Se le muestra su propio error al modelo para que corrija el formato.
-                mensajes += [
-                    {"role": "assistant", "content": contenido or "(respuesta vacía)"},
-                    {
-                        "role": "user",
-                        "content": f"Tu respuesta no cumple el formato: {ultimo_error}\n"
+                contenidos += [
+                    _mensaje("model", contenido or "(respuesta vacía)"),
+                    _mensaje(
+                        "user",
+                        f"Tu respuesta no cumple el formato: {ultimo_error}\n"
                         "Devuelve solo el JSON corregido.",
-                    },
+                    ),
                 ]
 
         raise ErrorIA(
@@ -117,38 +129,48 @@ class GeneradorPlanes:
             detalle=ultimo_error,
         )
 
-    def _llamar(self, mensajes: list):
+    def _llamar(self, contenidos: list):
         """Una llamada a la API. Traduce los errores del proveedor a mensajes claros."""
         try:
-            return self.cliente.chat.completions.create(
+            return self.cliente.models.generate_content(
                 model=self.modelo,
-                messages=mensajes,
-                temperature=0.3,
-                max_completion_tokens=MAX_TOKENS,
-                reasoning_effort="low",
+                contents=contenidos,
+                config=types.GenerateContentConfig(
+                    system_instruction=PROMPT_SISTEMA,
+                    response_mime_type="application/json",
+                    temperature=0.3,
+                    max_output_tokens=MAX_TOKENS,
+                ),
             )
-        except AuthenticationError as e:
+        except errors.ClientError as e:
+            texto = f"{e.message or ''} {e.details or ''}"
+            if e.code in (401, 403) or "API key" in texto or "API_KEY" in texto:
+                raise ErrorIA(
+                    "La clave API fue rechazada (error de autenticación). "
+                    "Revisa GEMINI_API_KEY en tu archivo .env.",
+                    str(e),
+                ) from e
+            if e.code == 429:
+                raise ErrorIA(
+                    "Se alcanzó el límite de uso o la cuota de la API. Espera un momento "
+                    "o revisa tu cuenta de Google AI Studio.",
+                    str(e),
+                ) from e
+            if e.code == 404:
+                raise ErrorIA(
+                    f"El modelo «{self.modelo}» no existe o tu cuenta no tiene acceso. "
+                    "Cambia GEMINI_MODEL en .env por un modelo disponible.",
+                    str(e),
+                ) from e
+            raise ErrorIA(f"Gemini rechazó la solicitud (error {e.code} {e.status}).", str(e)) from e
+        except errors.ServerError as e:
             raise ErrorIA(
-                "La clave API fue rechazada (error de autenticación). "
-                "Revisa GROQ_API_KEY en tu archivo .env.",
+                f"El servicio de Gemini falló o está saturado (error {e.code}). "
+                "Intenta de nuevo en unos minutos.",
                 str(e),
             ) from e
-        except RateLimitError as e:
+        except httpx2.TransportError as e:  # sin conexión, DNS, timeout...
             raise ErrorIA(
-                "Se alcanzó el límite de uso o la cuota de la API. Espera un momento "
-                "o revisa tu cuenta del proveedor.",
-                str(e),
+                "No se pudo conectar con Gemini. Revisa tu conexión a Internet.",
+                f"{type(e).__name__}: {e}",
             ) from e
-        except (NotFoundError, PermissionDeniedError) as e:
-            raise ErrorIA(
-                f"El modelo «{self.modelo}» no existe o tu cuenta no tiene acceso. "
-                "Cambia GROQ_MODEL en .env por un modelo disponible.",
-                str(e),
-            ) from e
-        except APIConnectionError as e:
-            raise ErrorIA(
-                "No se pudo conectar con Groq. Revisa tu conexión a Internet.",
-                str(e),
-            ) from e
-        except APIStatusError as e:
-            raise ErrorIA(f"Groq respondió con el error {e.status_code}.", str(e)) from e

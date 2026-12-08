@@ -33,7 +33,7 @@ def test_sin_clave_muestra_error_claro(app, monkeypatch):
     monkeypatch.setattr(api, "obtener_api_key", lambda: None)
     app.text_area[0].set_value("Quiero ganar fuerza")
     app.button[0].click().run()
-    assert any("GROQ_API_KEY" in e.value for e in app.error)
+    assert any("GEMINI_API_KEY" in e.value for e in app.error)
 
 
 def test_plan_exitoso_se_muestra_en_pantalla(app, monkeypatch):
