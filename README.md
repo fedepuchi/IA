@@ -94,7 +94,7 @@ requirements.txt  .env.example  .gitignore
 ## Pruebas
 
 Las tres pruebas manuales con capturas están en [`evidencias/PRUEBAS.md`](evidencias/PRUEBAS.md).
-Además hay 23 pruebas automáticas en `tests/` que verifican el flujo completo con un cliente de IA simulado.
+Además hay 24 pruebas automáticas en `tests/` que verifican el flujo completo con un cliente de IA simulado.
 
 ## Limitaciones conocidas
 
@@ -103,6 +103,9 @@ Además hay 23 pruebas automáticas en `tests/` que verifican el flujo completo 
 - **No es consejo médico.** No sustituye a un entrenador ni a un profesional de salud, y no verifica lesiones.
 - Los textos libres (objetivo, limitaciones) se envían al modelo; se le indica que los trate como datos, pero
   ninguna instrucción en el prompt garantiza al 100 % la resistencia a la inyección de prompts.
+- El tiempo total de los ejercicios puede no coincidir con los minutos por sesión que declara la IA (se observó en las pruebas).
+- Gemini puede responder con errores de saturación o tiempo agotado (se observó un 504 en una consulta larga); la app lo informa.
+  Se usa `thinking_level="low"` para que las respuestas tarden unos 10 segundos.
 - Requiere Internet y una cuenta de Google AI Studio con acceso al modelo; está sujeta a los límites de uso del proveedor.
 - Las pruebas automáticas no llaman a la API real, así que no detectan cambios en el comportamiento del modelo.
 

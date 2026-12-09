@@ -4,6 +4,7 @@ Flujo:  Usuario -> este formulario -> api.py -> API de Gemini -> JSON -> validac
 Ejecutar con:  streamlit run app.py
 """
 
+import pandas as pd
 import streamlit as st
 from pydantic import ValidationError
 
@@ -86,22 +87,23 @@ def mostrar_resultado(resultado: ResultadoIA, perfil: PerfilUsuario) -> None:
             f"{sesion.duracion_total_aproximada} · intensidad {sesion.intensidad_sesion}"
         )
         with st.expander(titulo, expanded=(i == 0)):
-            st.dataframe(
-                [
-                    {
-                        "Ejercicio": e.nombre,
-                        "Series": e.series,
-                        "Repeticiones": e.repeticiones,
-                        "Duración (s)": e.duracion_segundos,
-                        "Descanso (s)": e.descanso_segundos,
-                        "Intensidad": e.intensidad,
-                        "Notas": e.observaciones or e.descripcion or "",
-                    }
-                    for e in sesion.ejercicios
-                ],
-                hide_index=True,
-                width="stretch",
-            )
+            if not sesion.ejercicios:
+                st.caption("La IA no incluyó ejercicios en esta sesión.")
+                continue
+            filas = [
+                {
+                    "Ejercicio": e.nombre,
+                    "Series": e.series,
+                    "Repeticiones": e.repeticiones,
+                    "Duración (s)": e.duracion_segundos,
+                    "Descanso (s)": e.descanso_segundos,
+                    "Intensidad": e.intensidad,
+                    "Notas": e.observaciones or e.descripcion or "",
+                }
+                for e in sesion.ejercicios
+            ]
+            # st.table ajusta el texto largo de Notas (st.dataframe lo cortaba)
+            st.table(pd.DataFrame(filas).set_index("Ejercicio"))
 
     if plan.recomendaciones_seguridad:
         st.markdown("**Recomendaciones de seguridad**")

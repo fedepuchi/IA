@@ -102,6 +102,7 @@ def test_respuesta_valida_en_el_primer_intento():
     assert "Ganar condición física" in llamada["contents"][0]["parts"][0]["text"]  # el dato del usuario viaja a la IA
     assert llamada["config"].system_instruction  # las instrucciones van como system prompt
     assert llamada["config"].response_mime_type == "application/json"
+    assert llamada["config"].thinking_config.thinking_level == types.ThinkingLevel.LOW  # respuestas más rápidas
 
 
 def test_json_con_texto_alrededor_se_extrae():

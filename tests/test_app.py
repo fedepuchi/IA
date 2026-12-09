@@ -62,3 +62,18 @@ def test_error_de_la_ia_se_muestra_sin_romper_la_app(app, monkeypatch):
     app.button[0].click().run()
     assert not app.exception
     assert any("rechazada" in e.value for e in app.error)
+
+
+def test_sesion_sin_ejercicios_no_rompe_la_app(app, monkeypatch):
+    monkeypatch.setattr(api, "obtener_api_key", lambda: "clave-falsa")
+    plan_raro = {**PLAN_VALIDO, "sesiones": [{**PLAN_VALIDO["sesiones"][0], "ejercicios": []}]}
+
+    def falso(self, perfil):
+        plan = api.PlanEntrenamiento.model_validate(plan_raro)
+        return api.ResultadoIA(plan, "prompt", json.dumps(plan_raro), 1)
+
+    monkeypatch.setattr(api.GeneradorPlanes, "generar_plan", falso)
+    app.text_area[0].set_value("Quiero ganar fuerza")
+    app.button[0].click().run()
+    assert not app.exception
+    assert any("no incluyó ejercicios" in c.value for c in app.caption)

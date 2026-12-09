@@ -140,6 +140,9 @@ class GeneradorPlanes:
                     response_mime_type="application/json",
                     temperature=0.3,
                     max_output_tokens=MAX_TOKENS,
+                    # Menos razonamiento = respuestas mucho más rápidas. "low" lo aceptan
+                    # gemini-3.5-flash-lite, gemini-3.6-flash y gemini-3.8-flash.
+                    thinking_config=types.ThinkingConfig(thinking_level="low"),
                 ),
             )
         except errors.ClientError as e:
