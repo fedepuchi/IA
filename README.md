@@ -2,11 +2,12 @@
 
 | | |
 |---|---|
-| **Estudiante** | [ESCRIBE AQUÍ TU NOMBRE COMPLETO] |
+| **Estudiante** | Federico Gismondi |
 | **Asignatura** | Inteligencia Artificial — Universidad Interamericana de Panamá, III Cuatrimestre 2026 |
 | **Docente** | Christopher A. Campusano S. |
 | **Actividad** | Taller: Integración Práctica de Inteligencia Artificial (individual) |
 | **Aplicación** | Generador de Planes de Entrenamiento IA |
+| **Repositorio** | <https://github.com/fedepuchi/IA> |
 
 ## Objetivo
 
@@ -30,8 +31,8 @@ objetivo en lenguaje libre, nivel, tiempo y lesiones requiere interpretar texto 
 | python-dotenv | Lee la clave API desde `.env` |
 | pytest | Pruebas automáticas (sin gastar la API) |
 
-> **Proveedor:** la guía usa OpenAI como ejemplo; este trabajo usa **Gemini (Google AI Studio)**, una alternativa con
-> integración programática real. Autorización del docente: [CONFIRMA O ESCRIBE LA FECHA/MEDIO EN QUE LA RECIBISTE].
+> **Proveedor:** la guía usa OpenAI como ejemplo; este trabajo usa **Gemini (Google AI Studio)**, un proveedor
+> alternativo con integración programática real (llamada a la API desde el código de la aplicación).
 
 ## Instrucciones para ejecutar
 
